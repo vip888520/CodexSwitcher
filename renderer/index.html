@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' file: data:; style-src 'self' 'unsafe-inline' file:; script-src 'self' file:; img-src 'self' data: file:;" />
+<title>Codex Switcher</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<div id="app">
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">🦞</div>
+      <div>
+        <h1>Codex Switcher</h1>
+        <p class="sub">Codex CLI 模型提供商切换器 · 国内大模型一键接入</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <div id="codexStatus" class="status-chip">检测中…</div>
+      <button class="btn ghost" id="btnSettings">⚙ 设置</button>
+      <button class="btn ghost" id="btnBackup">🗂 备份</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <aside class="sidebar">
+      <div class="sidebar-head">
+        <span>提供商 <em id="providerCount"></em></span>
+        <button class="btn small primary" id="btnAdd">＋ 添加</button>
+      </div>
+      <div id="providerList" class="provider-list"></div>
+    </aside>
+
+    <section class="panel">
+      <div id="detailEmpty" class="detail-empty">
+        <div class="empty-icon">🦞</div>
+        <p>从左侧选择一个提供商，或点击「＋ 添加」接入新的模型服务</p>
+        <p class="dim">内置 DeepSeek / Kimi / 智谱 GLM / 通义千问 / 豆包 / 硅基流动 / 百度千帆 / 腾讯混元 等国内大模型，也支持任意 OpenAI 兼容网关</p>
+      </div>
+
+      <div id="detailForm" class="detail-form hidden">
+        <div class="form-head">
+          <div class="provider-avatar" id="fAvatar">?</div>
+          <div class="form-title">
+            <h2 id="fNameTitle">提供商</h2>
+            <span class="tag" id="fIdTag"></span>
+            <span class="tag dim" id="fBuiltinTag"></span>
+          </div>
+          <div class="form-head-actions">
+            <button class="btn danger-ghost" id="btnDelete">删除</button>
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <label class="field full">
+            <span>名称 *</span>
+            <input id="fName" type="text" placeholder="例如：DeepSeek" />
+          </label>
+          <label class="field">
+            <span>ID *（配置标识，保存后不可改）</span>
+            <input id="fId" type="text" placeholder="deepseek" spellcheck="false" />
+          </label>
+          <label class="field" id="fTemplateWrap">
+            <span>内置模板（新建时可选）</span>
+            <select id="fTemplate">
+              <option value="">— 选择模板快速填充 —</option>
+            </select>
+          </label>
+          <label class="field full">
+            <span>Base URL *（OpenAI 兼容接口地址）</span>
+            <input id="fBaseUrl" type="text" placeholder="https://api.deepseek.com" spellcheck="false" />
+          </label>
+          <label class="field full">
+            <span>API Key</span>
+            <div class="key-row">
+              <input id="fApiKey" type="password" placeholder="sk-..." spellcheck="false" autocomplete="off" />
+              <button class="btn small ghost" id="btnToggleKey" title="显示/隐藏">👁</button>
+            </div>
+          </label>
+          <label class="field">
+            <span>环境变量名 *</span>
+            <input id="fEnvKey" type="text" placeholder="DEEPSEEK_API_KEY" spellcheck="false" />
+          </label>
+          <label class="field">
+            <span>接口类型</span>
+            <select id="fWireApi">
+              <option value="responses">responses（新版 Codex 0.147+ 必需）</option>
+              <option value="chat">chat（仅旧版 Codex 支持）</option>
+            </select>
+          </label>
+          <label class="field full">
+            <span>模型列表（每行一个）</span>
+            <textarea id="fModels" rows="4" spellcheck="false" placeholder="deepseek-chat&#10;deepseek-reasoner"></textarea>
+          </label>
+          <label class="field">
+            <span>默认模型</span>
+            <select id="fDefaultModel"></select>
+          </label>
+          <label class="field">
+            <span>默认推理模型（可选）</span>
+            <select id="fReasoningModel"><option value="">— 无 —</option></select>
+          </label>
+          <label class="field full">
+            <span>推理模型列表（每行一个，选填）</span>
+            <textarea id="fReasoningModels" rows="3" spellcheck="false" placeholder="deepseek-reasoner"></textarea>
+          </label>
+          <label class="check full">
+            <input id="fUseModelProviderKey" type="checkbox" checked />
+            <span>写入 <code>model_provider</code> 字段（新版 Codex CLI 用它选中当前提供商）</span>
+          </label>
+        </div>
+
+        <div class="form-actions">
+          <div class="left">
+            <button class="btn ghost" id="btnTest">⚡ 测试连接</button>
+            <button class="btn ghost" id="btnLoadModels">📋 拉取模型列表</button>
+          </div>
+          <div class="right">
+            <button class="btn" id="btnSave">💾 保存</button>
+            <button class="btn primary big" id="btnSwitch">✔ 切换到该提供商</button>
+          </div>
+        </div>
+
+        <p class="hint dim">切换会改写 <code>config.toml</code> 并把 API Key 写入 <code>auth.json</code>（切换前自动备份）。之后在终端运行 <code>codex</code> 即使用所选模型。</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="bar">
+    <div class="bar-left">
+      <span class="dim">Codex 配置：<code id="cfgPath">-</code></span>
+      <span class="dim" id="cliPathNote"></span>
+    </div>
+    <div class="bar-right">
+      <span class="dim" id="versionTag"></span>
+    </div>
+  </footer>
+</div>
+
+<!-- 备份面板 -->
+<div id="backupPanel" class="backup-panel hidden">
+  <div class="backup-head">
+    <strong>🗂 备份管理</strong>
+    <button class="btn small ghost" id="btnBackupClose">✕</button>
+  </div>
+  <div class="backup-actions">
+    <button class="btn small primary" id="btnBackupNow">立即备份当前配置</button>
+    <div class="backup-restore">
+      <select id="backupSelect"></select>
+      <button class="btn small danger-ghost" id="btnBackupRestore">恢复所选</button>
+    </div>
+  </div>
+  <p class="dim small">切换提供商前会自动备份 <code>config.toml</code> / <code>auth.json</code>（默认保留最近 20 份）。</p>
+</div>
+
+<!-- 设置弹窗 -->
+<div id="settingsModal" class="modal-mask hidden">
+  <div class="modal">
+    <h3>⚙ 设置</h3>
+    <label class="field">
+      <span>Codex 配置目录（留空自动检测：<code>~/.codex</code> 或 <code>CODEX_HOME</code>）</span>
+      <input id="sCodexHome" type="text" placeholder="C:\Users\you\.codex" spellcheck="false" />
+    </label>
+    <label class="field">
+      <span>备份保留数量（1-100）</span>
+      <input id="sBackupLimit" type="number" min="1" max="100" />
+    </label>
+    <div class="modal-actions">
+      <button class="btn ghost" id="btnOpenCodexDir">打开 Codex 配置目录</button>
+      <button class="btn ghost" id="btnOpenDataDir">打开应用数据目录</button>
+      <span class="spacer"></span>
+      <button class="btn" id="btnSettingsCancel">取消</button>
+      <button class="btn primary" id="btnSettingsSave">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 确认弹窗 -->
+<div id="confirmModal" class="modal-mask hidden">
+  <div class="modal small">
+    <h3 id="confirmTitle">确认</h3>
+    <p id="confirmText"></p>
+    <div class="modal-actions right">
+      <button class="btn ghost" id="btnConfirmCancel">取消</button>
+      <button class="btn danger" id="btnConfirmOk">确定</button>
+    </div>
+  </div>
+</div>
+
+<div id="toasts"></div>
+<script src="app.js"></script>
+</body>
+</html>

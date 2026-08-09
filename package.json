@@ -1,0 +1,45 @@
+{
+  "name": "codex-switcher",
+  "productName": "CodexSwitcher",
+  "version": "1.0.0",
+  "description": "桌面端 Codex CLI 模型提供商切换器，内置 DeepSeek / Kimi / 智谱 GLM / 通义千问 / 豆包 等国内大模型一键接入",
+  "main": "main.js",
+  "author": "大龙虾",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "icon": "node scripts/gen-icon.js",
+    "check": "node --check main.js && node --check preload.js && node --check lib/codex-config.js && node --check lib/provider-api.js && node --check lib/templates.js",
+    "dist": "electron-builder --win portable",
+    "dist:installer": "electron-builder --win nsis"
+  },
+  "devDependencies": {
+    "electron": "^31.7.7",
+    "electron-builder": "^24.13.3"
+  },
+  "build": {
+    "appId": "com.dalongxia.codexswitcher",
+    "productName": "CodexSwitcher",
+    "directories": {
+      "buildResources": "build",
+      "output": "release"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "lib/**/*",
+      "renderer/**/*",
+      "package.json"
+    ],
+    "win": {
+      "icon": "build/icon.png",
+      "target": [
+        { "target": "portable", "arch": ["x64"] }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
+  }
+}
